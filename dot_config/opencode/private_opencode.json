@@ -1,6 +1,33 @@
 {
   "instructions": [],
   "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "litellm": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "AI gateway",
+      "options": {
+        "baseURL": "{env:AI_GATEWAY_URL}",
+        "apiKey": "{env:FORGE_API_KEY}"
+      },
+      "models": {
+        "claude-sonnet-5-5": {
+          "limit": { "context": 1000000, "output": 128000 }
+        },
+        "claude-opus-5-5": {
+          "limit": { "context": 1000000, "output": 128000 }
+        },
+        "claude-haiku-4-5": { "limit": { "context": 200000, "output": 64000 } },
+        "claude-fable-5-1": {
+          "limit": { "context": 1000000, "output": 128000 }
+        },
+        "gpt-6-astra": { "limit": { "context": 922000, "output": 128000 } },
+        "gpt-6-sol": { "limit": { "context": 922000, "output": 128000 } },
+        "gpt-6-luna": { "limit": { "context": 922000, "output": 128000 } },
+        "glm-5.3": { "limit": { "context": 1000000, "output": 128000 } },
+        "kimi-k3": { "limit": { "context": 1048576, "output": 131072 } }
+      }
+    }
+  },
   "experimental": {
     "mcp_timeout": 60000
   },
@@ -73,6 +100,13 @@
     }
   },
   "mcp": {
+    "grafana": {
+      "type": "remote",
+      "url": "{env:MCP_GRAFANA_URL}",
+      "oauth": {
+        "clientId": "{env:MCP_GRAFANA_CLIENT_ID}"
+      }
+    },
     "datadog.eu": {
       "type": "remote",
       "url": "{env:MCP_DATADOG_EU_URL}",
@@ -85,11 +119,11 @@
     },
     "kubernetes": {
       "type": "local",
-      "command": ["bun", "x", "kubernetes-mcp-server@latest"]
+      "command": ["/Users/joonas.rissanen/.bun/bin/kubernetes-mcp-server"]
     },
     "azure": {
       "type": "local",
-      "command": ["bun", "x", "@azure/mcp@latest", "server", "start"]
+      "command": ["/Users/joonas.rissanen/.bun/bin/azmcp", "server", "start"]
     },
     "atlassian": {
       "type": "remote",
@@ -125,7 +159,56 @@
       "environment": {
         "PROMETHEUS_URL": "{env:MCP_PROMETHEUS_URL}"
       }
+    },
+    "gravitee_read": {
+      "type": "local",
+      "command": [
+        "npx",
+        "-y",
+        "@gravitee/apim-mcp-server@0.2.1",
+        "start",
+        "--scope",
+        "read",
+        "--server-url",
+        "{env:MCP_GRAVITEE_MANAGEMENT_URL}"
+      ],
+      "environment": {
+        "GRAVITEEAPIM_BEARER_AUTH": "{env:MCP_GRAVITEE_TOKEN}"
+      }
+    },
+    "gravitee_write": {
+      "type": "local",
+      "command": [
+        "npx",
+        "-y",
+        "@gravitee/apim-mcp-server@0.2.1",
+        "start",
+        "--scope",
+        "write",
+        "--server-url",
+        "{env:MCP_GRAVITEE_MANAGEMENT_URL}"
+      ],
+      "environment": {
+        "GRAVITEEAPIM_BEARER_AUTH": "{env:MCP_GRAVITEE_TOKEN}"
+      }
     }
   },
-  "plugins": ["opencode-dcp"]
+  "permissions": [
+    { "action": "gravitee_read_*", "resource": "*", "effect": "allow" },
+    { "action": "gravitee_write_*", "resource": "*", "effect": "ask" }
+  ],
+  "plugins": [
+    "opencode-dcp",
+    {
+      "package": "./plugins/context-workflow",
+      "options": { "models": { "review": "anthropic/claude-opus-5-5#high" } }
+    },
+    {
+      "package": "@plannotator/opencode@latest",
+      "options": {
+        "workflow": "plan-agent",
+        "planningAgents": ["plan"]
+      }
+    }
+  ]
 }
