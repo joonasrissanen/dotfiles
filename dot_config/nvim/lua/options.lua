@@ -3,7 +3,7 @@ local o = vim.o
 local g = vim.g
 
 -------------------------------------- options ------------------------------------------
-require("vim._core.ui2").enable {}
+require("vim._core.ui2").enable { msg = { targets = "msg" } }
 
 o.laststatus = 3
 o.showmode = false
