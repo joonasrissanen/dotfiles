@@ -2,5 +2,5 @@
 return {
   cmd = { "terraform-ls", "serve" },
   filetypes = { "terraform", "tf" },
-  root_markers = { ".tf", ".tfvars", ".terraform.lock.hcl" },
+  root_markers = { ".terraform", ".terraform.lock.hcl", ".git" },
 }

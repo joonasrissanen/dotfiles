@@ -18,7 +18,6 @@ map("n", "<C-c>", "<cmd>%y+<CR>", { desc = "general copy whole file" })
 
 map("n", "<leader>n", "<cmd>set nu!<CR>", { desc = "toggle line number" })
 map("n", "<leader>rn", "<cmd>set rnu!<CR>", { desc = "toggle relative number" })
-map("n", "<leader>ch", "<cmd>NvCheatsheet<CR>", { desc = "toggle nvcheatsheet" })
 
 map("n", "<leader>fm", function()
   require("conform").format { lsp_fallback = true }
@@ -76,8 +75,12 @@ end, { desc = "search highlighted text" })
 -- global ls>+1<CR>gv=gvp mappings
 map("n", "<leader>ds", vim.diagnostic.setloclist, { desc = "LSP diagnostic loclist" })
 map("n", "<leader>lf", vim.diagnostic.open_float, { desc = "Open diagnostic float" })
-map("n", "<leader>lp", vim.diagnostic.goto_prev, { desc = "Go to previous diagnostic" })
-map("n", "<leader>ln", vim.diagnostic.goto_next, { desc = "Go to next diagnostic" })
+map("n", "<leader>lp", function()
+  vim.diagnostic.jump { count = -1 }
+end, { desc = "Go to previous diagnostic" })
+map("n", "<leader>ln", function()
+  vim.diagnostic.jump { count = 1 }
+end, { desc = "Go to next diagnostic" })
 
 -- tabufline
 map("n", "<leader>b", "<cmd>new<CR>", { desc = "buffer new" })
@@ -85,6 +88,10 @@ map("n", "<leader>b", "<cmd>new<CR>", { desc = "buffer new" })
 -- Comment
 map("n", "<leader>/", "gcc", { desc = "toggle comment", remap = true })
 map("v", "<leader>/", "gc", { desc = "toggle comment", remap = true })
+
+-- undotree
+vim.cmd.packadd "nvim.undotree"
+map("n", "<leader>u", "<cmd>Undotree<CR>", { desc = "Undo Tree" })
 
 -- whichkey
 map("n", "<leader>K", "<cmd>WhichKey <CR>", { desc = "whichkey all keymaps" })

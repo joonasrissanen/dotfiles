@@ -38,7 +38,16 @@ return {
       sections = {
         lualine_a = { "mode" },
         lualine_b = { "branch", "diff", "diagnostics" },
-        lualine_c = { "filename" },
+        lualine_c = {
+          "filename",
+          "%S",
+          {
+            function()
+              local reg = vim.fn.reg_recording()
+              return reg ~= "" and ("recording @" .. reg) or ""
+            end,
+          },
+        },
         lualine_x = { "encoding", "fileformat", "filetype" },
         lualine_y = { "progress" },
         lualine_z = { "location" },

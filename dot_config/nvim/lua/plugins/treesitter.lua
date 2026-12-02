@@ -1,105 +1,129 @@
+local ensure_installed = {
+  "vim",
+  "vimdoc",
+  "lua",
+  "html",
+  "css",
+  "javascript",
+  "typescript",
+  "tsx",
+  "c",
+  "markdown",
+  "markdown_inline",
+  "python",
+  "terraform",
+  "hcl",
+  "go",
+  "gomod",
+  "gosum",
+  "bash",
+  "json",
+  "yaml",
+  "toml",
+  "dockerfile",
+  "cue",
+  "sql",
+  "rust",
+  "templ",
+  "gitcommit",
+  "git_config",
+  "git_rebase",
+  "gitignore",
+  "make",
+  "xml",
+  "pkl",
+}
+
 return {
-	{
-		"apple/pkl-neovim",
-		lazy = false,
-		dependencies = { "nvim-treesitter/nvim-treesitter" },
-		build = function()
-			require("pkl-neovim").init()
-		end,
-	},
-	{
-		"nvim-treesitter/nvim-treesitter",
-		event = { "BufReadPost", "BufNewFile" },
-		cmd = { "TSInstall", "TSBufEnable", "TSBufDisable", "TSModuleInfo" },
-		build = ":TSUpdate",
-		keys = {},
-		opts = {
-			ensure_installed = {
-				"vim",
-				"lua",
-				"html",
-				"css",
-				"javascript",
-				"typescript",
-				"tsx",
-				"c",
-				"markdown",
-				"markdown_inline",
-				"python",
-				"terraform",
-			},
-			indent = {
-				enable = true,
-			},
-			-- Install parsers synchronously (only applied to `ensure_installed`)
-			sync_install = false,
+  {
+    "apple/pkl-neovim",
+    lazy = false,
+    dependencies = { "nvim-treesitter/nvim-treesitter" },
+    build = function()
+      require("pkl-neovim").init()
+    end,
+  },
+  {
+    "nvim-treesitter/nvim-treesitter",
+    branch = "main",
+    lazy = false,
+    build = ":TSUpdate",
+    config = function()
+      local ts = require "nvim-treesitter"
+      ts.setup {}
+      ts.install(ensure_installed)
 
-			-- Automatically install missing parsers when entering buffer
-			-- Recommendation: set to false if you don"t have `tree-sitter` CLI installed locally
-			auto_install = true,
+      vim.treesitter.language.register("javascript", "blobl")
 
-			highlight = {
-				-- `false` will disable the whole extension
-				enable = true,
-				disable = function(lang, buf)
-					if lang == "html" then
-						return true
-					end
+      local max_filesize = 100 * 1024
+      local available
 
-					local max_filesize = 100 * 1024 -- 100 KB
-					local ok, stats = pcall(vim.loop.fs_stat, vim.api.nvim_buf_get_name(buf))
-					if ok and stats and stats.size > max_filesize then
-						vim.notify(
-							"File larger than 100KB treesitter disabled for performance",
-							vim.log.levels.WARN,
-							{ title = "Treesitter" }
-						)
-						return true
-					end
-				end,
+      vim.api.nvim_create_autocmd("FileType", {
+        group = vim.api.nvim_create_augroup("joonasrissanen/treesitter", { clear = true }),
+        callback = function(args)
+          local buf = args.buf
+          local lang = vim.treesitter.language.get_lang(args.match)
+          if not lang or lang == "html" then
+            return
+          end
 
-				-- Setting this to true will run `:h syntax` and tree-sitter at the same time.
-				-- Set this to `true` if you depend on "syntax" being enabled (like for indentation).
-				-- Using this option may slow down your editor, and you may see some duplicate highlights.
-				-- Instead of true it can also be a list of languages
-				additional_vim_regex_highlighting = { "markdown" },
-			},
-		},
-		config = function(_, opts)
-			require("nvim-treesitter.configs").setup(opts)
-			local treesitter_parser_config = require("nvim-treesitter.parsers").get_parser_configs()
-			treesitter_parser_config.templ = {
-				install_info = {
-					url = "https://github.com/vrischmann/tree-sitter-templ.git",
-					files = { "src/parser.c", "src/scanner.c" },
-					branch = "master",
-				},
-			}
+          local stats = vim.uv.fs_stat(vim.api.nvim_buf_get_name(buf))
+          if stats and stats.size > max_filesize then
+            vim.notify(
+              "File larger than 100KB treesitter disabled for performance",
+              vim.log.levels.WARN,
+              { title = "Treesitter" }
+            )
+            return
+          end
 
-			vim.treesitter.language.register("templ", "templ")
-			vim.treesitter.language.register("javascript", "blobl")
-		end,
-	},
-	{
-		"nvim-treesitter/nvim-treesitter-context",
-		event = { "BufReadPost", "BufNewFile" },
-		after = "nvim-treesitter",
-		config = function()
-			require("treesitter-context").setup({
-				enable = true, -- Enable this plugin (Can be enabled/disabled later via commands)
-				multiwindow = false, -- Enable multiwindow support.
-				max_lines = 0, -- How many lines the window should span. Values <= 0 mean no limit.
-				min_window_height = 0, -- Minimum editor window height to enable context. Values <= 0 mean no limit.
-				line_numbers = true,
-				multiline_threshold = 20, -- Maximum number of lines to show for a single context
-				trim_scope = "outer", -- Which context lines to discard if `max_lines` is exceeded. Choices: 'inner', 'outer'
-				mode = "cursor", -- Line used to calculate context. Choices: 'cursor', 'topline'
-				-- Separator between context and content. Should be a single character string, like '-'.
-				-- When separator is set, the context will only show up when there are at least 2 lines above cursorline.
-				separator = nil,
-				zindex = 20, -- The Z-index of the context window
-				on_attach = nil, -- (fun(buf: integer): boolean) return false to disable attaching
-			})
-		end,
-	},
+          local function start()
+            if not vim.api.nvim_buf_is_valid(buf) then
+              return
+            end
+            if not pcall(vim.treesitter.start, buf, lang) then
+              return
+            end
+            vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+            vim.wo[0][0].foldmethod = "expr"
+            vim.wo[0][0].foldexpr = "v:lua.vim.treesitter.foldexpr()"
+            if lang == "markdown" then
+              vim.bo[buf].syntax = "on"
+            end
+          end
+
+          if vim.tbl_contains(ts.get_installed(), lang) then
+            start()
+            return
+          end
+
+          available = available or ts.get_available()
+          if vim.tbl_contains(available, lang) then
+            ts.install({ lang }):await(function()
+              vim.schedule(start)
+            end)
+          end
+        end,
+      })
+    end,
+  },
+  {
+    "nvim-treesitter/nvim-treesitter-context",
+    event = { "BufReadPost", "BufNewFile" },
+    config = function()
+      require("treesitter-context").setup {
+        enable = true,
+        multiwindow = false,
+        max_lines = 0,
+        min_window_height = 0,
+        line_numbers = true,
+        multiline_threshold = 20,
+        trim_scope = "outer",
+        mode = "cursor",
+        separator = nil,
+        zindex = 20,
+        on_attach = nil,
+      }
+    end,
+  },
 }
