@@ -11,7 +11,7 @@ local function on_attach()
         return
       end
 
-      local params = vim.lsp.util.make_range_params(nil, nil, bufnr)
+      local params = vim.lsp.util.make_range_params(0, "utf-16")
       params.context = { only = { "source.organizeImports" } }
       -- buf_request_sync defaults to a 1000ms timeout. Depending on your
       -- machine and codebase, you may want longer. Add an additional
