@@ -3,9 +3,13 @@ local o = vim.o
 local g = vim.g
 
 -------------------------------------- options ------------------------------------------
+require("vim._core.ui2").enable {}
+
 o.laststatus = 3
 o.showmode = false
 o.splitkeep = "screen"
+o.winborder = "rounded"
+o.foldlevelstart = 99
 
 o.clipboard = "unnamedplus"
 o.cursorline = true
