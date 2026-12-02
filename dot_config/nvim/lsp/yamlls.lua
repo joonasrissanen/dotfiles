@@ -6,5 +6,4 @@ return {
   },
   filetypes = { "yaml" },
   root_markers = { ".git" },
-  single_file_support = true,
 }

@@ -1,70 +1,21 @@
 local handlers = require "core.handlers"
-local lsp_dir = vim.fn.stdpath "config" .. "/lsp"
 
-local enabled_servers = vim.g.lsp_enabled_servers or {}
-
-local function get_lsp_servers()
-  local servers = {}
-  if vim.fn.isdirectory(lsp_dir) == 1 then
-    local files = vim.fn.readdir(lsp_dir)
-    for _, file in ipairs(files) do
-      if file:match "%.lua$" then
-        local server_name = file:gsub("%.lua$", "")
-        table.insert(servers, server_name)
-      end
-    end
+local servers = {}
+for _, file in ipairs(vim.fn.readdir(vim.fn.stdpath "config" .. "/lsp")) do
+  local name = file:match "^(.*)%.lua$"
+  if name then
+    table.insert(servers, name)
   end
-  return servers
-end
-
-local function setup_lsp(server)
-  local ok, server_config = pcall(dofile, vim.fn.stdpath "config" .. "/lsp" .. "/" .. server .. ".lua")
-  if not ok then
-    vim.api.nvim_echo({
-      { ("Error configuring LSP server: %s"):format(server, server_config), "ErrorMsg" },
-    }, true, {})
-    return
-  end
-
-  local group = vim.api.nvim_create_augroup("Lsp" .. server, { clear = true })
-  vim.api.nvim_create_autocmd({ "FileType" }, {
-    group = group,
-    pattern = server_config.filetypes,
-    callback = function()
-      if enabled_servers[server] then
-        return
-      end
-      vim.lsp.enable(server)
-      enabled_servers[server] = true
-    end,
-  })
-
-  local attached_buffers = {}
-  vim.api.nvim_create_autocmd("LspAttach", {
-    group = group,
-    callback = function(args)
-      local client = vim.lsp.get_client_by_id(args.data.client_id)
-      if client and client.name == server then
-        attached_buffers[args.buf] = true
-
-        vim.api.nvim_create_autocmd({ "BufDelete", "BufWipeout" }, {
-          buffer = args.buf,
-          once = true,
-          callback = function()
-            attached_buffers[args.buf] = nil
-            if next(attached_buffers) == nil then
-              local active_clients = vim.lsp.get_clients { name = server }
-              vim.lsp.stop_client(active_clients)
-              enabled_servers[server] = false
-            end
-          end,
-        })
-      end
-    end,
-  })
 end
 
 vim.hl.priorities.semantic_tokens = 95 -- Or any number lower than 100, treesitter's priority level
+
+local function on_jump(diagnostic, bufnr)
+  if diagnostic then
+    vim.diagnostic.open_float { bufnr = bufnr, scope = "cursor", focus = false }
+  end
+end
+
 -- Appearance of diagnostics
 vim.diagnostic.config {
   virtual_text = {
@@ -80,11 +31,12 @@ vim.diagnostic.config {
   float = {
     source = true, -- Or "if_many"
   },
+  jump = { on_jump = on_jump },
   signs = {
     text = {
-      [vim.diagnostic.severity.ERROR] = " ",
-      [vim.diagnostic.severity.WARN] = " ",
-      [vim.diagnostic.severity.INFO] = " ",
+      [vim.diagnostic.severity.ERROR] = " ",
+      [vim.diagnostic.severity.WARN] = " ",
+      [vim.diagnostic.severity.INFO] = " ",
       [vim.diagnostic.severity.HINT] = "󰌵 ",
     },
   },
@@ -94,7 +46,7 @@ vim.lsp.config("*", {
   capabilities = handlers.capabilities,
 })
 
-vim.api.nvim_create_autocmd({ "LspAttach" }, {
+vim.api.nvim_create_autocmd("LspAttach", {
   group = vim.api.nvim_create_augroup("Lsp", { clear = true }),
   callback = function(args)
     local client = vim.lsp.get_client_by_id(args.data.client_id)
@@ -104,6 +56,4 @@ vim.api.nvim_create_autocmd({ "LspAttach" }, {
   end,
 })
 
-for _, server in ipairs(get_lsp_servers()) do
-  setup_lsp(server)
-end
+vim.lsp.enable(servers)
