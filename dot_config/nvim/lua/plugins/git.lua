@@ -3,16 +3,20 @@ local function on_attach(bufnr)
   local map = vim.keymap.set
 
   -- Navigation
-  map("n", "<leader>gn", gitsigns.next_hunk, { buffer = bufnr, desc = "(gitsigns) Next hunk" })
-  map("n", "<leader>gN", gitsigns.prev_hunk, { buffer = bufnr, desc = "(gitsigns) Previous hunk" })
+  map("n", "<leader>gn", function()
+    gitsigns.nav_hunk "next"
+  end, { buf = bufnr, desc = "(gitsigns) Next hunk" })
+  map("n", "<leader>gN", function()
+    gitsigns.nav_hunk "prev"
+  end, { buf = bufnr, desc = "(gitsigns) Previous hunk" })
 
   -- Actions
-  map("n", "<leader>gd", gitsigns.diffthis, { buffer = bufnr, desc = "(gitsigns) Diff this" })
-  map("n", "<leader>gs", gitsigns.stage_hunk, { buffer = bufnr, desc = "(gitsigns) Stage hunk" })
-  map("n", "<leader>gu", gitsigns.undo_stage_hunk, { buffer = bufnr, desc = "(gitsigns) Unstage hunk" })
-  map("n", "<leader>gr", gitsigns.reset_hunk, { buffer = bufnr, desc = "(gitsigns) Reset hunk" })
-  map("n", "<leader>gp", gitsigns.preview_hunk, { buffer = bufnr, desc = "(gitsigns) Preview hunk" })
-  map("n", "<leader>gb", gitsigns.blame_line, { buffer = bufnr, desc = "(gitsigns) Blame line" })
+  map("n", "<leader>gd", gitsigns.diffthis, { buf = bufnr, desc = "(gitsigns) Diff this" })
+  map("n", "<leader>gs", gitsigns.stage_hunk, { buf = bufnr, desc = "(gitsigns) Stage hunk" })
+  map("n", "<leader>gu", gitsigns.undo_stage_hunk, { buf = bufnr, desc = "(gitsigns) Unstage hunk" })
+  map("n", "<leader>gr", gitsigns.reset_hunk, { buf = bufnr, desc = "(gitsigns) Reset hunk" })
+  map("n", "<leader>gp", gitsigns.preview_hunk, { buf = bufnr, desc = "(gitsigns) Preview hunk" })
+  map("n", "<leader>gb", gitsigns.blame_line, { buf = bufnr, desc = "(gitsigns) Blame line" })
 end
 
 return {
