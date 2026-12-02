@@ -42,6 +42,9 @@ return {
         "golines",
         -- sql
         "sqlfluff",
+
+        -- ai
+        "copilot-language-server",
       },
     }
 
