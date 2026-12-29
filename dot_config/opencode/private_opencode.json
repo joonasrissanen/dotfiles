@@ -176,13 +176,6 @@
       "url": "{env:MCP_ATLASSIAN_URL}",
       "oauth": {}
     },
-    "terraform": {
-      "type": "local",
-      "command": ["terraform-mcp-server"],
-      "environment": {
-        "TFE_TOKEN": "{env:TFE_TOKEN}"
-      }
-    },
     "slack": {
       "type": "remote",
       "url": "{env:MCP_SLACK_URL}",
